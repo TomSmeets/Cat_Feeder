@@ -1,65 +1,118 @@
-sx = 200;
-sy = 250;
-sz = 150;
+// Feeder box dimensions
+box_sx = 200; // Width
+box_sy = 150; // Depth
+box_sz = 250; // Height
 
-// sx = 100;
-// sy = 100;
-// sz =  40;
+// Wall thickness
+thickness = 2;
 
-w = 2;
-screw = 4.5;
-inner_side_distance = 14;
-side_distance = inner_side_distance + 2;
+// Bolt hole width (Fits a M4 well)
+bolt_size = 4.5;
 
+// Distance from the side where to start the slots
+front_slot_distance = 14;
+
+// Distance from the side where to start the bolt holes on the side
+// Added some margin to allow for a better fit.
+side_slot_distance = front_slot_distance + 2;
+
+// A big number, useful for 'difference' operations
+inf = 400;
+
+// Front and back side (placed flat on the ground)
 module front() {
 	difference() {
-	cube([sx, sy, w],center=true);
-	translate([-sx/2+inner_side_distance,0,0]) cube([screw,  sy - inner_side_distance*2, 20],center=true);
-	translate([+sx/2-inner_side_distance,0,0]) cube([screw,  sy - inner_side_distance*2, 20],center=true);
+		// Create a rectangular base plate
+		cube([box_sx, box_sz, thickness], center=true);
+
+		// Allow for adjustment by cutting two slots on each side
+		translate([-box_sx/2 + front_slot_distance, 0, 0]) cube([bolt_size, box_sz - front_slot_distance*2, inf], center=true);
+		translate([+box_sx/2 - front_slot_distance, 0, 0]) cube([bolt_size, box_sz - front_slot_distance*2, inf], center=true);
 	}
-	cube([sx, sy/16, w],center=true);
+
+	// Increase stability by adding support in the center of the slots
+	cube([box_sx, box_sz/16, thickness], center=true);
 }
 
+// Side part (placed flat on the ground)
 module side() {
-	cube([sz+w*5, sy, w],center=true);
+	// Amount of increased width to fit 'around' the front and back
+	extra_size = thickness*2;
+	side_sy = box_sy + extra_size*2;
+
+	// Base plate of the side
+	cube([side_sy + thickness, box_sz, thickness], center=true);
 
 	difference() {
-	union() {
-	translate([-sz/2-w*2,0,side_distance]) cube([w, sy, side_distance*2],center=true);
-	translate([+sz/2+w*2,0,side_distance]) cube([w, sy, side_distance*2],center=true);
-	}
+		// Two tabs on the sides
+		union() {
+			translate([-side_sy/2, 0, side_slot_distance]) cube([thickness, box_sz, side_slot_distance*2], center=true);
+			translate([+side_sy/2, 0, side_slot_distance]) cube([thickness, box_sz, side_slot_distance*2], center=true);
+		}
 
-	for(i=[0,1]) {
-		translate([0, sy/2 - inner_side_distance - screw - sy/2*i, side_distance]) rotate([0,90,0]) cylinder(h=sz*2,d=screw,center=true);
-	}
+		// Add bolt holes in the center
+		for(i = [0, 1]) {
+			translate([0, box_sz/2 - front_slot_distance - bolt_size - box_sz/2*i, side_slot_distance])
+			rotate([0, 90, 0]) cylinder(h=inf, d=bolt_size, center=true);
+		}
 	}
 }
 
+// Top cover (upside down)
 module top() {
-	translate([0,-w*2,-w*2.5]) cube([sx + w*4, sz-w*2+w*4, w], center=true);
-	cube([sx, sz-w*2, w*4], center=true);
+	margin   = thickness*2;
+	overhang = thickness*2;
+	height   = thickness*4;
+	translate([0, -overhang, -(height + thickness) / 2])
+		cube([box_sx + overhang*2, box_sy + overhang, thickness], center=true);
+	cube([box_sx, box_sy - margin, height], center=true);
 }
 
+// Bottom cover including a ramp
 module bottom() {
-	translate([0,100/2-w*4,-w*2.5]) cube([sx + w*4, sz+100, w], center=true);
+	ramp_slope   = 10;
+	extra_length = 100;
+
+	margin   = thickness*2;
+	overhang = thickness*2;
+	height   = thickness*4;
+	translate([0, extra_length/2 - overhang,-(height + thickness) / 2])
+		cube([box_sx + overhang*2, box_sy + extra_length, thickness], center=true);
+
+	// Create slope
 	difference() {
-		translate([0,0,50]) cube([sx, sz-w*2, w*4+100], center=true);
-		translate([0, sz/2-w,-w*2]) rotate([-10,0,0]) translate([-200,-400,0]) cube([400, 400, 400]);
+		// Pillar
+		translate([0, 0, box_sz/2])
+		cube([box_sx, box_sy - margin, height + box_sz], center=true);
+
+		// Rotated part to remove
+		translate([0, box_sy/2 - margin/2,-thickness*2])
+		rotate([-ramp_slope,0,0])
+		translate([-inf/2,-inf,0])
+		cube([inf, inf, inf]);
 	}
 }
 
+// A preview of how the pieces should be assembled
 module preview() {
-	translate([0,-sz/2,0]) rotate([90,0,0]) front();
-	translate([0,sz/2,+30]) rotate([90,0,0]) front();
-	translate([sx/2+2,0,0]) rotate([90,0,-90]) color("red") side();
-	translate([-sx/2-2,0,0]) rotate([90,0,90]) color("red") side();
-	translate([0,0,sy/2]) rotate([0, 180,0]) top();
-	translate([0,0,-sy/2]) bottom();
+	// How "disassembled" it should be
+	d = 2;
+
+	// Front panel adjustment
+	h = 30;
+
+	// Render the parts
+	translate([0,-box_sy/2, 0]) rotate([90,0,0]) front();
+	translate([0, box_sy/2, h]) rotate([90,0,0]) front();
+	translate([ box_sx/2 + d,0,0]) rotate([90,0,-90]) color("red") side();
+	translate([-box_sx/2 - d,0,0]) rotate([90,0,90]) color("red") side();
+	translate([0,0, box_sz/2 + d]) rotate([0, 180,0]) top();
+	translate([0,0,-box_sz/2 - d]) bottom();
 }
 
-// preview();
-bottom();
-// top();
-// side();
-// back();
+// Uncomment which part you want to view (or the whole assembled version)
+preview();
 // front();
+// side();
+// top();
+// bottom();

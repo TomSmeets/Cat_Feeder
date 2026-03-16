@@ -2,5 +2,5 @@
 
 Created in OpenSCAD
 
-![](photo01.jpg)
-![](render01.png)
+![](doc/photo01.jpg)
+![](doc/render01.png)

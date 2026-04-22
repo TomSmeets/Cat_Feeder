@@ -70,7 +70,7 @@ module top() {
 
 // Bottom cover including a ramp
 module bottom() {
-	ramp_slope   = 10;
+	ramp_slope   = 30;
 	extra_length = 100;
 
 	margin   = thickness*2;
@@ -91,6 +91,11 @@ module bottom() {
 		translate([-inf/2,-inf,0])
 		cube([inf, inf, inf]);
 	}
+
+	translate([box_sx/2 + overhang,            -box_sy/2-thickness*3, -thickness*3]) cube([thickness, box_sy+extra_length+thickness*2, 10]);
+	translate([-box_sx/2 - overhang-thickness, -box_sy/2-thickness*3, -thickness*3]) cube([thickness, box_sy+extra_length+thickness*2, 10]);
+	translate([-box_sx/2-overhang-thickness,-box_sy/2-thickness*3,-thickness*3]) cube([box_sx+overhang*2+thickness*2,thickness,10]);
+	translate([-box_sx/2-overhang-thickness,box_sy/2-thickness*2+extra_length,-thickness*3]) cube([box_sx+overhang*2+thickness*2,thickness,10]);
 }
 
 // A preview of how the pieces should be assembled
